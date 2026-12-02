@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Hydrosocial Hall</title>
+  <script src="https://aframe.io/releases/1.6.0/aframe.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      background: #0b0d10;
+      color: #f3f5f8;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.75;
+    }
+
+    /* 3D gallery stage with extra vertical room before the essay */
+    #gallery-stage {
+      position: relative;
+      width: 100%;
+      height: 128vh;
+      min-height: 820px;
+      overflow: hidden;
+      background: #000000;
+    }
+    
+    #site-credit {
+      position: fixed;
+      right: 20px;
+      bottom: 14px;
+      margin: 0;
+      z-index: 20;
+      pointer-events: none;
+      font-size: 0.85rem;
+      color: rgba(243, 245, 248, 0.7);
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+    }
+    
+    #controls-hint {
+      position: absolute;
+      left: 20px;
+      bottom: 18px;
+      margin: 0;
+      z-index: 15;
+      pointer-events: none;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+      color: rgba(243, 245, 248, 0.72);
+      background: rgba(11, 13, 16, 0.55);
+      padding: 6px 12px;
+      border-radius: 6px;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+    }
+
+    #gallery-stage a-scene {
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Compact top title banner with minimal top padding */
+    #site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 4px 10px;
+      z-index: 20;
+      pointer-events: none;
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));
+    }
+
+    #site-header h1 {
+      margin: 0;
+      color: #ffffff;
+      font-size: clamp(1.45rem, 2.6vw, 2.2rem);
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: 0.02em;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Essay section below the 3D hall */
+    #essay-section {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 148px 24px 120px;
+    }
+
+    #essay-section h2 {
+      margin: 0 0 24px;
+      color: #ffffff;
+      font-size: clamp(1.5rem, 2.6vw, 2.05rem);
+      font-weight: 600;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+      padding-bottom: 12px;
+    }
+
+    #essay-section p {
+      margin: 0 0 20px;
+      color: #d6dbe3;
+      font-size: 1.05rem;
+    }
+  </style>
+  <script>
+    // Left/Right arrow keys rotate around the cylinder; Up/Down are left free for page scrolling
+    AFRAME.registerComponent('arrow-panorama-controls', {
+      schema: {
+        yawSpeed: { type: 'number', default: 45 },
+        pitch: { type: 'number', default: 10 }
+      },
+      init: function () {
+        this.keys = {};
+        this.yaw = 0;
+        this.pitch = this.data.pitch;
+
+        this.onKeyDown = (e) => {
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            this.keys[e.key] = true;
+          }
+        };
+
+        this.onKeyUp = (e) => {
+          if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            this.keys[e.key] = false;
+          }
+        };
+
+        window.addEventListener('keydown', this.onKeyDown, { passive: false });
+        window.addEventListener('keyup', this.onKeyUp);
+      },
+      remove: function () {
+        window.removeEventListener('keydown', this.onKeyDown);
+        window.removeEventListener('keyup', this.onKeyUp);
+      },
+      tick: function (time, timeDelta) {
+        const dt = timeDelta / 1000;
+        if (!dt) return;
+
+        if (this.keys['ArrowLeft'])  this.yaw += this.data.yawSpeed * dt;
+        if (this.keys['ArrowRight']) this.yaw -= this.data.yawSpeed * dt;
+
+        this.el.object3D.rotation.set(
+          THREE.MathUtils.degToRad(this.pitch),
+          THREE.MathUtils.degToRad(this.yaw),
+          0,
+          'YXZ'
+        );
+      }
+    });
+  </script>
+</head>
+<body>
+  <header id="site-header">
+    <h1>The Hydrosocial Hall</h1>
+  </header>
+
+  <section id="gallery-stage" aria-label="Interactive 3D Hydrosocial Hall">
+    <a-scene
+      embedded
+      renderer="colorManagement: true; toneMapping: ACESFilmic; physicallyCorrectLights: true"
+    >
+    <p id="controls-hint">Use ← and → arrow keys to rotate through the hall</p>
+      <a-assets>
+        <a-asset-item id="hall-model" src="hydrosocial_hall2.glb"></a-asset-item>
+      </a-assets>
+
+      <a-sky color="#050608"></a-sky>
+
+      <!-- Balanced lighting so the baked wave floor and mural show naturally -->
+      <a-entity light="type: ambient; color: #e2e8f0; intensity: 0.85"></a-entity>
+      <a-entity
+        light="type: point; color: #fff8eb; intensity: 2.2; distance: 30; decay: 1.1"
+        position="0 3.8 0"
+      ></a-entity>
+      <a-entity
+        light="type: directional; color: #dbeafe; intensity: 1.1"
+        position="3 5 2"
+      ></a-entity>
+
+      <a-entity
+        id="hydrosocial-cylinder"
+        gltf-model="#hall-model"
+        position="0 0 0"
+      ></a-entity>
+
+      <!-- Positioned at half the 4.5m cylinder height (Y = 2.25m) -->
+      <a-entity 
+          id="camera-rig" 
+          position="0 2.25 0" 
+          rotation="-10 0 0"
+          arrow-panorama-controls="yawSpeed: 45; pitch: -10"
+        >
+        <a-camera fov="90" look-controls="enabled: false" wasd-controls="enabled: false"></a-camera>
+      </a-entity>
+    </a-scene>
+  </section>
+
+  <main id="essay-section">
+    <h2>Water and Society</h2>
+    <p>
+      The Hydrosocial Hall was built to explore our continuous relationship 
+      with water from past, through the present, and into the future. Water 
+      is not confined to its physical form, but is shaped by infrastructure, 
+      power, and our ecological understanding. The hydrosocial cycle is a 
+      crossroads of relationships where humans determine how water flows and 
+      how risk is distributed, while the changes system reshapes communities 
+      and landscapes.
+    </p>
+    <p>
+      The past is represented through two scenes. One depicts an ancient Mayan 
+      civilian utilizing a water filtering system composed of sand, zeolite, 
+      and gravels. While considered primitive treatment technology, it was the 
+      foundational basis for human health when consuming water. The other 
+      scene shows a man with his hands cupped towards the sky, when the 
+      negative impacts of drought during the United States Dust Bowl were 
+      felt. Both depictions capture how external pressures impacted the human 
+      relationship with water. When water systems deteriorate, consequences 
+      extend beyond the environment into many sectors including agriculture, 
+      economics, and political stability. Droughts severely impacted both 
+      civilizations and significantly contributed to social collapse.
+    </p>
+    <p>
+      The present is depicted as a complex landscape containing vast 
+      agricultural systems and large cities. The hydrosocial cycle views 
+      humans as inseparable from water; in this sense, the dependence on water 
+      has driven the construction of dams. Human populations were sustained 
+      near water bodies and this persistent preference of living close to 
+      major rivers is prevalent to major cities. The rain clouds represent the 
+      climate variability - impacting how society manages water resources and 
+      ecosystem services.
+    </p>
+    <p>
+      The future contains a wetland, a potential nature-based techno-fix for 
+      issues with water contamination. The Bridger Bowl Treatment Wetland 
+      demonstrated how engineered solutions can contribute to watershed 
+      improvement and remove contaminants of emerging concern. The river 
+      meanders past a group of people sitting in a circle, representing 
+      adaptive water governance. Building water resilience depends on 
+      anticipating future changes and altering institutions and conventional 
+      governance. The pinnacle of the future water landscape is collaboration, 
+      depicted through a handshake. Collaboration will be essential as 
+      communities navigate the complex hydrosocial landscape they will inherit. 
+    </p>
+    <p>
+      The river runs continuously across the mural and is symbolic of 
+      different stages of water interaction. Categorized in the past, the 
+      river is simple, providing the basic needs of ancient peoples. The water 
+      body becomes constricted with the introduction of dams and significant 
+      human intervention seen in present day. In the future, the river becomes 
+      more complex, indicating how the waters we occupy will be difficult to 
+      maintain physically and socially. 
+    </p>
+    <p>
+      The purpose of the Hydrosocial Hall is to spark critical thinking 
+      regarding water resources. Art is supposed to be provocative, disrupting 
+      how we currently view consumption. Being actively engaged in the process 
+      is how the future landscape is shaped. The mural invites viewers to 
+      reflect:
+    </p>
+        <p style="padding-left: 2.5em;">
+          <i> Does water unite or divide us? </i>
+        </p>
+        <p style="padding-left: 2.5em;">
+          <i> What does the future hydrosocial landscape look like? </i>
+        </p>
+        <p style="padding-left: 2.5em; margin-bottom: 48px;">
+          <i> What does an equitable, resilient relationship with water 
+          look like? </i>
+        </p>
+    <p>
+      The challenge now rests in our hands. 
+    </p>
+  </main>
+  <p id="site-credit">Created by Will Hyatt</p>
+</body>
+</html>
